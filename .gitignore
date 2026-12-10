@@ -1,0 +1,9 @@
+# Personal data and secrets
+solutions/
+.env
+config.toml
+
+# Python
+.venv/
+__pycache__/
+*.pyc
