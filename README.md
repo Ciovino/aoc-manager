@@ -85,6 +85,8 @@ python aoc-manager.py 2025 11 --test             # check the examples first, the
 python aoc-manager.py 2025 11 --part 2           # only part 2
 python aoc-manager.py 2025 11 --log-level DEBUG  # show log(...) lines from the solution
 python aoc-manager.py 2025 11 --history          # the last recorded runs
+python aoc-manager.py 2025 11 --submit           # examples, real input, then submit the next part
+python aoc-manager.py 2025 11 --submit --skip-examples
 ```
 
 `--download` never overwrites an existing `input.txt` or `solution.py`. `--refresh` is for when
@@ -95,6 +97,13 @@ Solutions run in a subprocess; `print`, `log(...)` and `logging` output is shown
 cancels a run. After a run on the real input, each answer is compared with the accepted one in
 `answers.json` (`[ OK ]` / `[DIFF]`) and the run is added to `history.local.json` if it gave at
 least one answer.
+
+`--submit` picks the lowest part without an accepted answer, always runs the solution again
+(examples first unless `--skip-examples`), and sends nothing if the run fails or the answer
+was already rejected, or is at or beyond a known "too high" / "too low" for that part. Accepted
+answers go to `answers.json`; every submission goes to `history.local.json`. If the website says
+to wait, the tool counts down (website wait + `cooldown_margin_seconds`), then runs and submits
+again by itself; Ctrl+C cancels the countdown.
 
 Examples live in `examples/examples.toml`, next to their input files:
 

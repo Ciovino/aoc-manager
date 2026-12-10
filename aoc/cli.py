@@ -1,8 +1,10 @@
-"""Command-line front-end: download, refresh and run a day (examples first if asked), show its history."""
+"""Command-line front-end: download, refresh, run and submit a day, show its history."""
 import argparse
 import sys
+import time
 
 from aoc import puzzle, store
+from aoc import submit as submitting
 from aoc.client import ClientError, TokenExpired
 from aoc.config import days_in_year, is_unlocked, settings, years
 from aoc.runner import Run, format_duration
@@ -29,6 +31,10 @@ def _parser() -> argparse.ArgumentParser:
                          help="re-download puzzle.md and record accepted answers from the website")
     actions.add_argument("--history", action="store_true",
                          help=f"print the last {settings.history_size} recorded runs")
+    actions.add_argument("--submit", action="store_true",
+                         help="run examples and real input, then submit the next unsolved part")
+    parser.add_argument("--skip-examples", action="store_true",
+                        help="with --submit: don't check the examples first")
     return parser
 
 
@@ -176,6 +182,81 @@ def _run(args: argparse.Namespace) -> int:
     return 0 if ok else 1
 
 
+# --- Submitting ---
+
+def _print_submit_event(event: dict) -> None:
+    """Print one submit event; run events go through _print_event."""
+    kind = event["event"]
+    if kind == "submit_start" and event["part"]:
+        print(f"submit {event['year']} day {event['day']:02d} part {event['part']}")
+    elif kind == "info":
+        print(event["message"])
+    elif kind == "cooldown":
+        until = event["countdown"].website_until.strftime("%H:%M:%S")
+        print(f"website cooldown until {until}, then submitting automatically (Ctrl+C to cancel)")
+    elif kind == "guardrail":
+        print(f"[BLOCKED] {event['message']}")
+    elif kind == "submitting":
+        print(f"submitting part {event['part']}: {event['answer']}")
+    elif kind == "response":
+        result = event["result"]
+        if result == "correct":
+            print(f"[ OK ] correct! part {event['part']} accepted")
+        elif result in ("too_high", "too_low"):
+            print(f"[FAIL] wrong: {result.replace('_', ' ')}")
+        elif result == "wrong":
+            print("[FAIL] wrong answer")
+        elif result == "too_recent":
+            print("website: answer given too recently, not judged")
+    elif kind == "submit_end" and event["message"] and event["result"] != "cooldown":
+        print(event["message"])
+
+
+def _countdown(countdown: submitting.Countdown) -> None:
+    """Wait out a cooldown showing the time left; Ctrl+C raises KeyboardInterrupt."""
+    live = sys.stdout.isatty()
+    last = None
+    while countdown.remaining() > 0:
+        label = countdown.label()
+        if live:
+            print(f"\r{label}   ", end="", flush=True)
+        elif label != last and (last is None or int(countdown.remaining()) % 10 == 0):
+            print(label)  # piped: a line every 10 s is enough
+        last = label
+        time.sleep(min(1.0, countdown.remaining()))
+    if live:
+        print()
+    print("cooldown over: running again before submitting")
+
+
+def _submit(args: argparse.Namespace) -> int:
+    previous_hash = None
+    while True:
+        attempt = submitting.Submission(args.year, args.day, skip_examples=args.skip_examples,
+                                        log_level=args.log_level, previous_hash=previous_hash)
+        result, pending = None, None
+        try:
+            for event in attempt.events():
+                if event["event"] == "submit_end":
+                    result = event
+                pending = _print_event(event, pending)
+                _print_submit_event(event)
+            if result["countdown"] is None:
+                return 0 if result["ok"] else 1
+            _countdown(result["countdown"])
+            previous_hash = result["countdown"].hash
+        except TokenExpired:
+            print("Session cookie expired or invalid: update AOC_SESSION in .env.", file=sys.stderr)
+            return 1
+        except ClientError as e:
+            print(e, file=sys.stderr)
+            return 1
+        except KeyboardInterrupt:
+            attempt.cancel()
+            print("\ncancelled")
+            return 130
+
+
 # --- History ---
 
 def _answer_cell(answer: str | None, accepted: dict | None) -> str:
@@ -218,6 +299,10 @@ def main(argv: list[str] | None = None) -> int:
         parser.print_help()
         return 0
     args = parser.parse_args(argv)
+    if args.skip_examples and not args.submit:
+        parser.error("--skip-examples only works with --submit")
+    if args.submit and args.part:
+        parser.error("--part can't be used with --submit: the part is picked automatically")
 
     error = _check_day(args.year, args.day)
     if error:
@@ -233,4 +318,4 @@ def main(argv: list[str] | None = None) -> int:
 
     if not store.solution_file(args.year, args.day).exists() and not _offer_setup(args.year, args.day):
         return 1
-    return _run(args)
+    return _submit(args) if args.submit else _run(args)
