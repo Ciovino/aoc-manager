@@ -103,6 +103,20 @@ def create_day(year: int, day: int, title: str) -> Path:
     return folder
 
 
+def save_puzzle(year: int, day: int, markdown: str) -> None:
+    """Write (or rewrite) puzzle.md."""
+    path = puzzle_file(year, day)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(markdown, encoding="utf-8")
+
+
+def save_input(year: int, day: int, text: str) -> None:
+    """Write input.txt exactly as downloaded."""
+    path = input_file(year, day)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
+
+
 def solution_hash(year: int, day: int) -> str:
     """First 10 hex chars of the SHA-256 of solution.py: a lightweight commit id."""
     return hashlib.sha256(solution_file(year, day).read_bytes()).hexdigest()[:10]

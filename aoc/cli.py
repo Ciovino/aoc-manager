@@ -1,8 +1,9 @@
-"""Command-line front-end: run a day (optionally checking examples first) and show its history."""
+"""Command-line front-end: download, refresh and run a day (examples first if asked), show its history."""
 import argparse
 import sys
 
-from aoc import store
+from aoc import puzzle, store
+from aoc.client import ClientError, TokenExpired
 from aoc.config import days_in_year, is_unlocked, settings, years
 from aoc.runner import Run, format_duration
 
@@ -21,12 +22,17 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--part", type=int, choices=[1, 2], help="run only this part")
     parser.add_argument("--log-level", type=str.upper, choices=LOG_LEVELS, default=settings.log_level,
                         help=f"level of the solution's logs (default: {settings.log_level})")
-    parser.add_argument("--history", action="store_true",
-                        help=f"print the last {settings.history_size} recorded runs")
+    actions = parser.add_mutually_exclusive_group()
+    actions.add_argument("--download", action="store_true",
+                         help="download/set up the day: puzzle.md, input.txt and solution.py if missing")
+    actions.add_argument("--refresh", action="store_true",
+                         help="re-download puzzle.md and record accepted answers from the website")
+    actions.add_argument("--history", action="store_true",
+                         help=f"print the last {settings.history_size} recorded runs")
     return parser
 
 
-def _check_day(year: int, day: int, need_solution: bool) -> str | None:
+def _check_day(year: int, day: int) -> str | None:
     """A message explaining why this day can't be used, or None if it can."""
     available = years()
     if year not in available:
@@ -35,10 +41,44 @@ def _check_day(year: int, day: int, need_solution: bool) -> str | None:
         return f"{year} has days 1-{days_in_year(year)}."
     if not is_unlocked(year, day):
         return f"{year} day {day} is still locked."
-    solution = store.solution_file(year, day)
-    if need_solution and not solution.exists():
-        return f"No solution.py at {solution} (setting up days with --download is not available yet)."
     return None
+
+
+# --- Website ---
+
+def _network(action, year: int, day: int) -> int:
+    """Run a download/refresh action and print what it did; returns the exit code."""
+    try:
+        for line in action(year, day):
+            print(line)
+    except TokenExpired:
+        print("Session cookie expired or invalid: update AOC_SESSION in .env.", file=sys.stderr)
+        return 1
+    except ClientError as e:
+        print(e, file=sys.stderr)
+        return 1
+    except KeyboardInterrupt:
+        print("\ncancelled")
+        return 130
+    return 0
+
+
+def _offer_setup(year: int, day: int) -> bool:
+    """Ask (only in a terminal) whether to set up a day without solution.py; True if done."""
+    hint = f"No solution.py at {store.solution_file(year, day)}: set the day up with --download."
+    if not sys.stdin.isatty():
+        print(hint, file=sys.stderr)
+        return False
+    try:
+        reply = input(f"{year} day {day} is not set up. Set it up now? "
+                      "This downloads the puzzle page and input. [y/N] ")
+    except (EOFError, KeyboardInterrupt):
+        reply = ""
+        print()
+    if reply.strip().lower() not in ("y", "yes"):
+        print(hint, file=sys.stderr)
+        return False
+    return _network(puzzle.download_day, year, day) == 0
 
 
 # --- Running ---
@@ -179,11 +219,18 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     args = parser.parse_args(argv)
 
-    error = _check_day(args.year, args.day, need_solution=not args.history)
+    error = _check_day(args.year, args.day)
     if error:
         print(error, file=sys.stderr)
         return 1
+    if args.download:
+        return _network(puzzle.download_day, args.year, args.day)
+    if args.refresh:
+        return _network(puzzle.refresh_day, args.year, args.day)
     if args.history:
         _print_history(args.year, args.day)
         return 0
+
+    if not store.solution_file(args.year, args.day).exists() and not _offer_setup(args.year, args.day):
+        return 1
     return _run(args)

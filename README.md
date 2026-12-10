@@ -2,8 +2,8 @@
 
 A keyboard-driven terminal UI (with a plain CLI fallback) for the [Advent of Code](https://adventofcode.com/) workflow: download puzzles, scaffold solutions, run them with live metrics, check them against examples, and submit answers safely.
 
-> Work in progress: configuration, the solutions folder and running solutions from the
-> command line are in place; downloading, submitting and the TUI are coming next.
+> Work in progress: configuration, the solutions folder, downloading puzzles and running
+> solutions from the command line are in place; submitting and the TUI are coming next.
 
 ## Installation
 
@@ -78,12 +78,18 @@ def solve_part_2(data):
 ## Usage
 
 ```bash
+python aoc-manager.py 2025 11 --download         # set up the day: puzzle.md, input.txt, solution.py
+python aoc-manager.py 2025 11 --refresh          # re-download puzzle.md, record accepted answers
 python aoc-manager.py 2025 11                    # run the real input
 python aoc-manager.py 2025 11 --test             # check the examples first, then the real input
 python aoc-manager.py 2025 11 --part 2           # only part 2
 python aoc-manager.py 2025 11 --log-level DEBUG  # show log(...) lines from the solution
 python aoc-manager.py 2025 11 --history          # the last recorded runs
 ```
+
+`--download` never overwrites an existing `input.txt` or `solution.py`. `--refresh` is for when
+part 2 appears, or on a new machine / older years: it fills `answers.json` with the answers the
+website shows as accepted. Running a day that isn't set up offers to download it first.
 
 Solutions run in a subprocess; `print`, `log(...)` and `logging` output is shown live. Ctrl+C
 cancels a run. After a run on the real input, each answer is compared with the accepted one in
