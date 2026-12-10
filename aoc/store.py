@@ -276,6 +276,12 @@ def load_examples(year: int, day: int) -> list[Example]:
     ]
 
 
+def parse_params(text: str) -> dict:
+    """Example params written as inline TOML, e.g. "steps = 10, size = 7"."""
+    text = text.strip().strip("{}").strip()
+    return tomllib.loads(f"p = {{ {text} }}")["p"] if text else {}
+
+
 def example_file(year: int, day: int, example: Example) -> Path:
     return _examples_dir(year, day) / example.file
 

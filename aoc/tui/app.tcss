@@ -72,6 +72,25 @@ LivePanel {
     color: $gold;
 }
 
+Banner {
+    height: 1;
+    display: none;
+    content-align: center middle;
+}
+
+CountdownPanel {
+    height: auto;
+    display: none;
+    margin-top: 1;
+    border-top: ascii $gold 60%;
+}
+
+SnowField {
+    height: 1fr;
+    min-height: 3;
+    display: none;
+}
+
 #log {
     height: 12;
     background: $night;
@@ -138,4 +157,80 @@ HelpScreen {
     background: $night-light;
     border: ascii $gold;
     border-title-color: $gold;
+}
+
+/* Modals: confirm, token, example */
+
+ConfirmScreen, TokenScreen, ExampleScreen {
+    align: center middle;
+    background: $night 70%;
+}
+
+.dialog {
+    height: auto;
+    padding: 1 2;
+    background: $night-light;
+    border: ascii $gold;
+    border-title-color: $gold;
+}
+
+#confirm {
+    width: auto;
+    max-width: 90%;
+}
+
+#token {
+    width: 72;
+}
+
+#example {
+    width: 80%;
+    max-height: 95%;
+}
+
+.dialog Input, .dialog TextArea {
+    border: ascii $green 50%;
+    background: $night;
+}
+
+.dialog Input:focus, .dialog TextArea:focus {
+    border: ascii $green;
+}
+
+#example-input {
+    height: 10;
+}
+
+/* History */
+
+HistoryScreen {
+    background: $night;
+}
+
+#history {
+    border: ascii $green;
+    border-title-color: $gold;
+    padding: 0 1;
+}
+
+#history DataTable {
+    height: auto;
+    max-height: 20;
+    background: $night;
+}
+
+.history-title {
+    margin-top: 1;
+}
+
+#history-times {
+    height: 3;
+}
+
+#history-times > .sparkline--min-color {
+    color: $green;
+}
+
+#history-times > .sparkline--max-color {
+    color: $gold;
 }

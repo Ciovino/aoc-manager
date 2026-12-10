@@ -2,9 +2,6 @@
 
 A keyboard-driven terminal UI (with a plain CLI fallback) for the [Advent of Code](https://adventofcode.com/) workflow: download puzzles, scaffold solutions, run them with live metrics, check them against examples, and submit answers safely.
 
-> Work in progress: configuration, the solutions folder, downloading puzzles and running
-> solutions from the command line are in place; submitting and the TUI are coming next.
-
 ## Installation
 
 Requires Python 3.11+ on Linux.
@@ -116,6 +113,30 @@ params = { steps = 10 }   # optional: passed only to the solve functions that ac
 ```
 
 If any example fails or raises, the real input is not run.
+
+## TUI
+
+`python aoc-manager.py` with no arguments, in a terminal, opens the TUI.
+
+| Key | Action |
+| --- | --- |
+| up/down, `j` `k` | move in the day list |
+| `[` `]` | previous / next year |
+| `r` / `t` | run the real input / examples first, then the real input |
+| `s` | submit the next unsolved part (examples first) |
+| `c`, `Esc` | cancel the run or the submit countdown |
+| `d` / `f` | download (set up) / refresh the day from the website |
+| `e` | add an example |
+| `p` / `h` | view the puzzle / history of runs and submissions |
+| `l` | cycle the solution's log level |
+| `T` | set the session token (saved to `.env`) |
+| `n` | toggle snowfall |
+| `?` / `q` | help / quit |
+
+Every request to the website is shown in a confirmation dialog first; for a submission the
+dialog shows the answer after the run. The one exception: when a submit countdown ends and the
+new run gives the answer you already confirmed, it is submitted without asking again. If the
+token is missing or expired, the token dialog opens and the action is retried once.
 
 ## Be nice to the server
 

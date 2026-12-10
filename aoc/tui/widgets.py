@@ -10,6 +10,7 @@ from textual.widgets import Sparkline, Static
 from aoc import store
 from aoc.config import is_last_day, unlock_time
 from aoc.runner import format_duration
+from aoc.submit import Countdown
 from aoc.tui import art
 from aoc.tui.art import GOLD, GREEN, RED, SILVER
 
@@ -26,8 +27,8 @@ def stars_text(stars: int) -> Text:
     return Text("")
 
 
-def day_prompt(day: int, status: store.DayStatus) -> Text:
-    """One line of the day list: number, title, stars."""
+def day_prompt(day: int, status: store.DayStatus, burst: Text | None = None) -> Text:
+    """One line of the day list: number, title, stars (or a star-burst frame in their place)."""
     if status.state == "locked":
         return Text(f"{day:2d} locked", style="dim")
     title = status.title or ("not set up" if status.state == "available" else "")
@@ -35,7 +36,7 @@ def day_prompt(day: int, status: store.DayStatus) -> Text:
         title = title[: TITLE_WIDTH - 2] + ".."
     style = "" if status.state == "ready" else "dim"
     text = Text(f"{day:2d} {title:<{TITLE_WIDTH}} ", style=style)
-    text.append_text(stars_text(status.stars))
+    text.append_text(burst if burst is not None else stars_text(status.stars))
     if status.input_missing:
         text.append(" !", style=f"bold {RED}")
     return text
@@ -187,6 +188,7 @@ class LivePanel(Vertical):
     def start_run(self) -> None:
         self.tick = 0
         self.rss_samples = deque(maxlen=60)
+        self.peak = None
         self.query_one("#rss", Sparkline).data = []
         self.start_child("")
 
@@ -212,6 +214,7 @@ class LivePanel(Vertical):
     def sample(self, cpu: float, rss_mb: float) -> None:
         self.cpu, self.rss = cpu, rss_mb
         self.rss_samples.append(rss_mb)
+        self.peak = max(self.peak or 0.0, rss_mb)
         self.query_one("#rss", Sparkline).data = list(self.rss_samples)
 
     def advance(self, animate: bool) -> None:
@@ -231,8 +234,41 @@ class LivePanel(Vertical):
         text.append(f"\n{done or ' '}\n")
         cpu = f"{self.cpu:.0f}%" if self.cpu is not None else "-"
         rss = f"{self.rss:.1f} MB" if self.rss is not None else "-"
-        text.append(f"CPU {cpu}   RSS {rss}", style="dim")
+        peak = f"{self.peak:.1f} MB" if self.peak is not None else "-"
+        text.append(f"CPU {cpu}   RSS {rss}   peak {peak}", style="dim")
         self.query_one("#live-status", Static).update(text)
+
+
+# --- Countdown, snow, banner ---
+
+class CountdownPanel(Static):
+    """Time left before a submission is retried, in big digits when animations are on."""
+
+    def show(self, countdown: Countdown, year: int, day: int, animate: bool) -> None:
+        text = Text(f"{year} day {day}: submit cooldown\n\n", style=f"bold {GREEN}")
+        if animate:
+            text.append_text(art.countdown_digits(countdown.remaining()))
+            text.append("\n\n")
+        text.append(countdown.label(), style=f"bold {GOLD}")
+        text.append("   then submitting again (c to cancel)", style="dim")
+        self.update(text)
+
+
+class SnowField(Static):
+    """Snow falling in the empty part of the right column."""
+
+    tick = 0
+
+    def advance(self) -> None:
+        self.tick += 1
+        self.refresh()
+
+    def render(self) -> Text:
+        return art.snow_frame(self.tick, self.size.width, self.size.height)
+
+
+class Banner(Static):
+    """A one-line message above the detail panel, e.g. a new star."""
 
 
 # --- Log lines ---
@@ -322,3 +358,36 @@ def event_lines(event: dict, pending: list | None) -> tuple[list[Text], list | N
             lines.append(Text(f"peak memory {event['peak_memory_mb']:.1f} MB - {recorded}", style="dim"))
         return lines, pending
     return [], pending
+
+
+def submit_event_lines(event: dict) -> list[Text]:
+    """Log lines for the submit flow's own events (run events go through event_lines)."""
+    kind = event["event"]
+    if kind == "submit_start" and event["part"]:
+        return [Text(f"submit {event['year']} day {event['day']:02d} part {event['part']}",
+                     style=f"bold {GREEN}")]
+    if kind == "info":
+        return [Text(event["message"], style="dim")]
+    if kind == "cooldown":
+        until = event["countdown"].website_until.strftime("%H:%M:%S")
+        return [Text(f"website cooldown until {until}, then submitting automatically (c to cancel)",
+                     style=GOLD)]
+    if kind == "guardrail":
+        line = Text("[BLOCKED]", style=f"bold {RED}")
+        line.append(f" {event['message']}")
+        return [line]
+    if kind == "submitting":
+        return [Text(f"submitting part {event['part']}: {event['answer']}", style=f"bold {GOLD}")]
+    if kind == "response":
+        result = event["result"]
+        if result == "correct":
+            return [Text(f"[ OK ] correct! part {event['part']} accepted", style=f"bold {GREEN}")]
+        if result in ("too_high", "too_low"):
+            return [Text(f"[FAIL] wrong: {result.replace('_', ' ')}", style=f"bold {RED}")]
+        if result == "wrong":
+            return [Text("[FAIL] wrong answer", style=f"bold {RED}")]
+        if result == "too_recent":
+            return [Text("website: answer given too recently, not judged", style=GOLD)]
+    if kind == "submit_end" and event["message"] and event["result"] != "cooldown":
+        return [Text(event["message"], style=GREEN if event["ok"] else GOLD)]
+    return []

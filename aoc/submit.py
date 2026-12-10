@@ -8,7 +8,7 @@ Besides the run's own events (see runner.py) an attempt yields: submit_start, co
 warning, info, guardrail, submitting, response and a final submit_end.
 """
 import re
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
@@ -143,12 +143,14 @@ class Submission:
     """One submit attempt; `events()` drives it and `cancel()` may be called from another thread."""
 
     def __init__(self, year: int, day: int, skip_examples: bool = False,
-                 log_level: str | None = None, previous_hash: str | None = None):
+                 log_level: str | None = None, previous_hash: str | None = None,
+                 confirm: Callable[[int, str], bool] | None = None):
         self.year = year
         self.day = day
         self.skip_examples = skip_examples
         self.log_level = log_level
         self.previous_hash = previous_hash  # hash that started the countdown, if any
+        self.confirm = confirm  # optional confirm(part, answer) -> bool, asked before the POST
         self.cancelled = False
         self._run: Run | None = None
 
@@ -208,6 +210,13 @@ class Submission:
             yield end(False, "blocked", "nothing submitted", answer)
             return
 
+        if self.confirm and not self.confirm(part, answer):
+            yield end(False, "cancelled", "not submitted", answer)
+            return
+        if self.cancelled:  # cancel() arrived while the confirmation was open
+            yield end(False, "cancelled", None, answer)
+            return
+
         yield {"event": "submitting", "part": part, "answer": answer}
         response = parse_response(client.post_answer(year, day, part, answer))
         yield {"event": "response", "part": part, "answer": answer, "result": response.result,
@@ -233,7 +242,7 @@ class Submission:
             yield from self._countdown(until, hash, end, answer)
         elif response.result == "wrong_level":
             yield end(False, "wrong_level",
-                      "the website expects another part: run --refresh to update answers.json", answer)
+                      "the website expects another part: refresh the day to update answers.json", answer)
         else:
             yield end(False, "unknown", f"unexpected response: {response.message}", answer)
 

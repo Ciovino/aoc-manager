@@ -95,3 +95,79 @@ SPINNER = [".+.", "-x-", "'*'", "-x-"]
 def spinner_frame(tick: int) -> Text:
     """A tiny snowflake that turns while a solution runs."""
     return Text(SPINNER[tick % len(SPINNER)], style=f"bold {GOLD}")
+
+
+# --- Star earned ---
+
+# The stars cell of the day list: a spark that grows, flashes, then settles on the star
+BURST = [" .", ".+", "+*", "*#", "##", "#*", "**", "##", "**", "##"]
+BANNER = "a new star!"
+BURST_FRAMES = 20  # ticks of the burst and of the banner
+
+
+def star_burst_frame(tick: int) -> Text:
+    """The stars cell while a new star bursts; the caller shows the real stars afterwards."""
+    style = f"bold {GOLD}" if tick % 2 else GOLD
+    return Text(BURST[min(tick, len(BURST) - 1)], style=style)
+
+
+def star_banner_frame(tick: int, part: int) -> Text:
+    """A one-line banner with sparks moving out from the message."""
+    sparks = ".+*#*+."
+    width = min(tick, len(sparks))
+    left = sparks[:width][::-1].rjust(len(sparks))
+    right = sparks[:width].ljust(len(sparks))
+    text = Text(left, style=GOLD)
+    text.append(f"  {BANNER} (part {part})  ", style=f"bold {GOLD}")
+    text.append(right, style=GOLD)
+    return text
+
+
+# --- Countdown ---
+
+DIGITS = {
+    "0": [" ### ", "#   #", "#   #", "#   #", " ### "],
+    "1": ["  #  ", " ##  ", "  #  ", "  #  ", " ### "],
+    "2": [" ### ", "#   #", "  ## ", " #   ", "#####"],
+    "3": ["#### ", "    #", " ### ", "    #", "#### "],
+    "4": ["#   #", "#   #", "#####", "    #", "    #"],
+    "5": ["#####", "#    ", "#### ", "    #", "#### "],
+    "6": [" ### ", "#    ", "#### ", "#   #", " ### "],
+    "7": ["#####", "    #", "   # ", "  #  ", "  #  "],
+    "8": [" ### ", "#   #", " ### ", "#   #", " ### "],
+    "9": [" ### ", "#   #", " ####", "    #", " ### "],
+    ":": ["   ", " o ", "   ", " o ", "   "],
+}
+
+
+def countdown_digits(seconds: float) -> Text:
+    """Seconds left in big ASCII digits: "M:SS", or "SS" under a minute."""
+    minutes, secs = divmod(int(seconds + 0.999), 60)  # round up, like the label
+    label = f"{minutes}:{secs:02d}" if minutes else f"{secs:02d}"
+    colour = RED if seconds <= 5 else GOLD
+    rows = ["  ".join(DIGITS[char][row] for char in label) for row in range(5)]
+    return Text("\n".join(rows), style=f"bold {colour}")
+
+
+# --- Snowfall ---
+
+def snow_frame(tick: int, width: int, height: int) -> Text:
+    """Falling '.' and '*' in a width x height box; positions come only from the tick."""
+    grid = [[" "] * width for _ in range(height)]
+    for column in range(width):
+        seed = (column * 7919 + 13) % 101
+        if seed % 4:  # snow in about a quarter of the columns
+            continue
+        period = height + 3 + seed % 7  # a pause above the box before the flake comes back
+        speed = 1 + seed % 2
+        for offset in (0, period // 2):
+            row = (tick * speed // 2 + seed + offset) % period
+            if row < height:
+                grid[row][column] = "*" if (seed + offset) % 3 == 0 else "."
+    text = Text()
+    for i, row in enumerate(grid):
+        for char in row:
+            text.append(char, style="bold white" if char == "*" else "dim white")
+        if i < height - 1:
+            text.append("\n")
+    return text

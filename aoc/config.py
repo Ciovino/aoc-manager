@@ -6,11 +6,12 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from dotenv import load_dotenv
+from dotenv import load_dotenv, set_key
 
 log = logging.getLogger(__name__)
 
 REPO_DIR = Path(__file__).resolve().parent.parent
+ENV_FILE = REPO_DIR / ".env"
 FIRST_YEAR = 2015
 # Puzzles unlock at midnight US Eastern, as a fixed offset (no DST in December anyway)
 UTC_MINUS_5 = timezone(timedelta(hours=-5))
@@ -33,7 +34,7 @@ TOML_KEYS = {"solutions_dir", "history_size", "cooldown_margin_seconds", "log_le
 
 def load_config(config_path: Path = REPO_DIR / "config.toml") -> Config:
     """Load secrets from .env and optional overrides from config.toml."""
-    load_dotenv(REPO_DIR / ".env")
+    load_dotenv(ENV_FILE)
 
     overrides = {}
     if config_path.exists():
@@ -59,6 +60,13 @@ def load_config(config_path: Path = REPO_DIR / "config.toml") -> Config:
 
 # Read once at startup; changing config.toml requires a restart
 settings = load_config()
+
+
+def save_session(value: str) -> None:
+    """Store a new session cookie in .env and use it from now on."""
+    ENV_FILE.touch(exist_ok=True)
+    set_key(ENV_FILE, "AOC_SESSION", value)
+    settings.session = value
 
 
 # --- Calendar ---
