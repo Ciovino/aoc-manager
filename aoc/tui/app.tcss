@@ -97,6 +97,11 @@ Footer .footer-key--description {
 
 SplashScreen {
     background: $night;
+    align: center middle;
+}
+
+#splash {
+    width: auto;
 }
 
 /* Puzzle viewer */

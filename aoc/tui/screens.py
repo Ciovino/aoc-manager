@@ -2,7 +2,7 @@
 from rich.text import Text
 from textual import events
 from textual.app import ComposeResult
-from textual.containers import Center, Middle, VerticalScroll
+from textual.containers import VerticalScroll
 from textual.screen import ModalScreen, Screen
 from textual.widgets import Footer, Markdown, Static
 
@@ -14,17 +14,15 @@ SPLASH_SECONDS = 10  # length of the splash animation
 
 
 class SplashScreen(Screen):
-    """A tree that grows while its lights twinkle, then the title; stays until a key is pressed."""
+    """A tree that grows, then the title; the lights keep twinkling until a key is pressed."""
 
     def compose(self) -> ComposeResult:
-        with Middle():
-            with Center():
-                yield Static(id="splash")
+        yield Static(id="splash")
 
     def on_mount(self) -> None:
         if settings.animations:
             self.tick = 0
-            self.timer = self.set_interval(SPLASH_SECONDS / art.SPLASH_FRAMES, self._advance)
+            self.set_interval(SPLASH_SECONDS / art.SPLASH_FRAMES, self._advance)
         else:
             self.tick = art.SPLASH_FRAMES
         self._draw()
@@ -33,10 +31,9 @@ class SplashScreen(Screen):
         self.query_one("#splash", Static).update(art.splash_frame(self.tick))
 
     def _advance(self) -> None:
+        # Keeps going after the last frame: the tree is complete, only the lights change
         self.tick += 1
         self._draw()
-        if self.tick >= art.SPLASH_FRAMES:
-            self.timer.stop()
 
     def on_key(self, event: events.Key) -> None:
         event.stop()
