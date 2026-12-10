@@ -1,0 +1,136 @@
+/* Dark Christmas palette in the spirit of the AoC site */
+$night: #0f0f23;
+$night-light: #1a1a3a;
+$green: #00cc00;
+$gold: #ffff66;
+$silver: #9999cc;
+$red: #ff4040;
+$text: #cccccc;
+
+Screen {
+    background: $night;
+    color: $text;
+}
+
+YearBar {
+    height: 1;
+    background: $night-light;
+}
+
+#main {
+    height: 1fr;
+}
+
+#days {
+    width: 30;
+    background: $night;
+    border: ascii $green 50%;
+    border-title-color: $green;
+    scrollbar-size-vertical: 1;
+}
+
+#days:focus {
+    border: ascii $green;
+}
+
+#days > .option-list--option-highlighted {
+    background: $night-light;
+    text-style: bold;
+}
+
+#days:focus > .option-list--option-highlighted {
+    background: #262660;
+    text-style: bold;
+}
+
+#right {
+    border: ascii $green 50%;
+    padding: 0 1;
+}
+
+DayDetail {
+    height: auto;
+}
+
+LivePanel {
+    height: auto;
+    display: none;
+    margin-top: 1;
+    border-top: ascii $red 60%;
+}
+
+#rss {
+    height: 3;
+    margin-top: 1;
+}
+
+#rss > .sparkline--min-color {
+    color: $green;
+}
+
+#rss > .sparkline--max-color {
+    color: $gold;
+}
+
+#log {
+    height: 12;
+    background: $night;
+    border: ascii $red 50%;
+    border-title-color: $red;
+    scrollbar-size-vertical: 1;
+}
+
+Footer {
+    background: $night-light;
+}
+
+Footer .footer-key--key {
+    color: $gold;
+    background: $night-light;
+}
+
+Footer .footer-key--description {
+    color: $text;
+}
+
+/* Splash */
+
+SplashScreen {
+    background: $night;
+}
+
+/* Puzzle viewer */
+
+PuzzleScreen {
+    background: $night;
+}
+
+#puzzle {
+    border: ascii $green;
+    border-title-color: $gold;
+    padding: 0 1;
+}
+
+#puzzle Markdown {
+    background: $night;
+}
+
+#puzzle MarkdownHorizontalRule {
+    border-bottom: ascii $green 50%;
+}
+
+/* Help */
+
+HelpScreen {
+    align: center middle;
+    background: $night 70%;
+}
+
+#help {
+    width: 64;
+    height: auto;
+    padding: 1 2;
+    background: $night-light;
+    border: ascii $gold;
+    border-title-color: $gold;
+}

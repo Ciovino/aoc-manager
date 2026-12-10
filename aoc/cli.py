@@ -6,10 +6,8 @@ import time
 from aoc import puzzle, store
 from aoc import submit as submitting
 from aoc.client import ClientError, TokenExpired
-from aoc.config import days_in_year, is_unlocked, settings, years
+from aoc.config import LOG_LEVELS, days_in_year, is_unlocked, settings, years
 from aoc.runner import Run, format_duration
-
-LOG_LEVELS = ["DEBUG", "INFO", "WARNING", "ERROR"]
 
 
 def _parser() -> argparse.ArgumentParser:

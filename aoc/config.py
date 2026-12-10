@@ -14,6 +14,7 @@ REPO_DIR = Path(__file__).resolve().parent.parent
 FIRST_YEAR = 2015
 # Puzzles unlock at midnight US Eastern, as a fixed offset (no DST in December anyway)
 UTC_MINUS_5 = timezone(timedelta(hours=-5))
+LOG_LEVELS = ["DEBUG", "INFO", "WARNING", "ERROR"]
 
 
 @dataclass

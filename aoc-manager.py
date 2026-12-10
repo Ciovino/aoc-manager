@@ -10,8 +10,9 @@ def main() -> int:
 
     if len(sys.argv) > 1 or not sys.stdout.isatty():
         return cli.main()
-    print("The TUI is not implemented yet. Run with --help for the command-line interface.")
-    return 0
+    from aoc import tui
+
+    return tui.run()
 
 
 if __name__ == "__main__":
