@@ -2,8 +2,8 @@
 
 A keyboard-driven terminal UI (with a plain CLI fallback) for the [Advent of Code](https://adventofcode.com/) workflow: download puzzles, scaffold solutions, run them with live metrics, check them against examples, and submit answers safely.
 
-> Work in progress: configuration, calendar rules and the solutions folder are in place;
-> downloading, running, submitting and the TUI are coming next.
+> Work in progress: configuration, the solutions folder and running solutions from the
+> command line are in place; downloading, submitting and the TUI are coming next.
 
 ## Installation
 
@@ -77,7 +77,30 @@ def solve_part_2(data):
 
 ## Usage
 
-Coming soon.
+```bash
+python aoc-manager.py 2025 11                    # run the real input
+python aoc-manager.py 2025 11 --test             # check the examples first, then the real input
+python aoc-manager.py 2025 11 --part 2           # only part 2
+python aoc-manager.py 2025 11 --log-level DEBUG  # show log(...) lines from the solution
+python aoc-manager.py 2025 11 --history          # the last recorded runs
+```
+
+Solutions run in a subprocess; `print`, `log(...)` and `logging` output is shown live. Ctrl+C
+cancels a run. After a run on the real input, each answer is compared with the accepted one in
+`answers.json` (`[ OK ]` / `[DIFF]`) and the run is added to `history.local.json` if it gave at
+least one answer.
+
+Examples live in `examples/examples.toml`, next to their input files:
+
+```toml
+[[example]]
+file = "1.txt"
+part_1 = "142"
+part_2 = ""               # empty = this part is not checked (nor run) on this example
+params = { steps = 10 }   # optional: passed only to the solve functions that accept them
+```
+
+If any example fails or raises, the real input is not run.
 
 ## Be nice to the server
 
